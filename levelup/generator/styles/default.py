@@ -90,7 +90,7 @@ def generate_default_profile(
     previous_xp: int = 100,
     current_xp: int = 125,
     next_xp: int = 200,
-    position: int = 3,
+    position: t.Optional[int] = 3,
     role_icon: t.Optional[t.Union[bytes, str]] = None,
     blur: bool = False,
     base_color: t.Tuple[int, int, int] = (255, 255, 255),
@@ -320,21 +320,22 @@ def generate_default_profile(
     )
     stats.paste(imgtools.STAR, (star_icon_x, star_icon_y), imgtools.STAR)
     # ---------------- Rank text ----------------
-    text = _("Rank: {}").format(f"#{humanize_number(position)}")
-    fontsize = 40
-    font = ImageFont.truetype(font_path, fontsize)
-    # Ensure text doesnt pass stat_split point
-    while font.getlength(text) + stat_start > stat_split - 5:
-        fontsize -= 1
+    if position is not None:
+        text = _("Rank: {}").format(f"#{humanize_number(position)}")
+        fontsize = 40
         font = ImageFont.truetype(font_path, fontsize)
-    draw.text(
-        xy=(stat_start, stats_y),
-        text=text,
-        fill=stat_color,
-        stroke_width=stroke_width,
-        stroke_fill=default_fill,
-        font=font,
-    )
+        # Ensure text doesnt pass stat_split point
+        while font.getlength(text) + stat_start > stat_split - 5:
+            fontsize -= 1
+            font = ImageFont.truetype(font_path, fontsize)
+        draw.text(
+            xy=(stat_start, stats_y),
+            text=text,
+            fill=stat_color,
+            stroke_width=stroke_width,
+            stroke_fill=default_fill,
+            font=font,
+        )
     # ---------------- Level text ----------------
     text = _("Level: {}").format(humanize_number(level))
     fontsize = 40
@@ -343,8 +344,9 @@ def generate_default_profile(
     while font.getlength(text) + stat_start > stat_split - 5:
         fontsize -= 1
         font = ImageFont.truetype(font_path, fontsize)
+    level_y = stats_y + stat_offset if position is not None else stats_y
     draw.text(
-        xy=(stat_start, stats_y + stat_offset),
+        xy=(stat_start, level_y),
         text=text,
         fill=stat_color,
         stroke_width=stroke_width,

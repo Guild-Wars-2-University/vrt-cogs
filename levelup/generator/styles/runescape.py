@@ -47,7 +47,7 @@ def generate_runescape_profile(
     previous_xp: int = 0,
     current_xp: int = 4,
     next_xp: int = 10,
-    position: int = 1,
+    position: t.Optional[int] = 1,
     stat_color: t.Tuple[int, int, int] = (0, 255, 68),  # Green
     render_gif: bool = False,
     debug: bool = False,
@@ -113,20 +113,21 @@ def generate_runescape_profile(
         anchor="mm",
     )
     # Draw rank
-    rank_text = f"#{imgtools.abbreviate_number(position)}"
-    rank_size = 20
-    rank_font = ImageFont.truetype(str(font_path), rank_size)
-    lb, rb = 2, 32
-    while rank_font.getlength(rank_text) > rb - lb:
-        rank_size -= 1
+    if position is not None:
+        rank_text = f"#{imgtools.abbreviate_number(position)}"
+        rank_size = 20
         rank_font = ImageFont.truetype(str(font_path), rank_size)
-    draw.text(
-        xy=(17, 93),
-        text=rank_text,
-        font=rank_font,
-        fill=stat_color,
-        anchor="mm",
-    )
+        lb, rb = 2, 32
+        while rank_font.getlength(rank_text) > rb - lb:
+            rank_size -= 1
+            rank_font = ImageFont.truetype(str(font_path), rank_size)
+        draw.text(
+            xy=(17, 93),
+            text=rank_text,
+            font=rank_font,
+            fill=stat_color,
+            anchor="mm",
+        )
     # Draw messages
     messages_text = f"{imgtools.abbreviate_number(messages)}"
     messages_size = 20

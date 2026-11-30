@@ -28,7 +28,7 @@ class ProfileRequest(BaseModel):
     voicetime: int = Field(default=0, description="Voice time in seconds")
     stars: int = Field(default=0, description="Star count")
     prestige: int = Field(default=0, description="Prestige level")
-    position: int = Field(default=1, description="Leaderboard position")
+    position: t.Optional[int] = Field(default=1, description="Leaderboard position")
     balance: int = Field(default=0, description="Economy balance")
     currency_name: str = Field(default="Credits", description="Currency name")
 

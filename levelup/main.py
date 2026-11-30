@@ -467,10 +467,27 @@ class LevelUp(
 
         asyncio.create_task(_save())
 
+    def _check_intents(self) -> None:
+        if not self.bot.intents.message_content:
+            log.warning(
+                "Message Content intent is disabled; command XP filtering, minimum message length checks, "
+                "and anti-spam checks will be skipped in on_message."
+            )
+        if not self.bot.intents.presences:
+            log.warning(
+                "Presence intent is disabled; presence/application XP bonuses and invisible voice checks will be skipped."
+            )
+        if not self.bot.intents.members:
+            log.warning(
+                "Server Members intent is disabled; member-dependent features such as leaderboards, "
+                "profile rankings, and role restoration on rejoin may not function properly."
+            )
+
     async def initialize(self) -> None:
         await self.bot.wait_until_red_ready()
         if not hasattr(self, "__author__"):
             return
+        self._check_intents()
         migrated = False
         if self.settings_file.exists():
             log.info("Loading config")
