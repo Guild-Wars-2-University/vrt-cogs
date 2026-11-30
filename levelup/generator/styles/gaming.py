@@ -119,7 +119,7 @@ def generate_gaming_profile(
     previous_xp: int = 100,
     current_xp: int = 125,
     next_xp: int = 200,
-    position: int = 3,
+    position: t.Optional[int] = 3,
     role_icon: t.Optional[t.Union[bytes, str]] = None,
     blur: bool = False,
     base_color: t.Tuple[int, int, int] = (50, 205, 50),  # Green (like health bar)
@@ -232,15 +232,16 @@ def generate_gaming_profile(
             )
 
         # Rank badge on left of header
-        rank_text = f"#{position}"
-        rank_fontsize = 22
-        rank_font = ImageFont.truetype(font_path, rank_fontsize)
-        draw.text(
-            xy=(padding + 45, header_y + (header_height - rank_fontsize) // 2),
-            text=rank_text,
-            fill=hud_secondary,
-            font=rank_font,
-        )
+        if position is not None:
+            rank_text = f"#{position}"
+            rank_fontsize = 22
+            rank_font = ImageFont.truetype(font_path, rank_fontsize)
+            draw.text(
+                xy=(padding + 45, header_y + (header_height - rank_fontsize) // 2),
+                text=rank_text,
+                fill=hud_secondary,
+                font=rank_font,
+            )
 
         # Level badge on right of header (with optional prestige emoji)
         level_text = f"LV.{level}"

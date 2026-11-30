@@ -128,10 +128,11 @@ class MessageListener(MixinMeta):
             # Save at least every 5 minutes
             self.save()
 
-        prefixes = await self.bot.get_valid_prefixes(guild=message.guild)
-        if not conf.command_xp and message.content.startswith(tuple(prefixes)):
-            # Don't give XP for commands
-            return
+        if self.bot.intents.message_content and not conf.command_xp:
+            prefixes = await self.bot.get_valid_prefixes(guild=message.guild)
+            if message.content.startswith(tuple(prefixes)):
+                # Don't give XP for commands
+                return
 
         channel_category_id = getattr(message.channel, "category_id", None)
 
@@ -178,8 +179,12 @@ class MessageListener(MixinMeta):
         last_messages = self.lastmsg.setdefault(message.guild.id, {})
         addxp = False
 
-        length_check_content = const.EMOJI_PATTERN.sub("", message.content)
-        if len(length_check_content) > conf.min_length:
+        meets_length = True
+        if self.bot.intents.message_content:
+            length_check_content = const.EMOJI_PATTERN.sub("", message.content)
+            meets_length = len(length_check_content) > conf.min_length
+
+        if meets_length:
             if user_id not in last_messages:
                 addxp = True
             elif now - last_messages[user_id] > conf.cooldown:
@@ -189,7 +194,7 @@ class MessageListener(MixinMeta):
             return
 
         # Anti-spam checks
-        if conf.antispam.enabled:
+        if self.bot.intents.message_content and conf.antispam.enabled:
             normalized = normalize_message(message.content)
             # Get or create the message cache for this guild/user
             guild_cache = self.msg_cache.setdefault(message.guild.id, {})
@@ -235,21 +240,24 @@ class MessageListener(MixinMeta):
             if role_id in role_ids:
                 xp_to_add += random.randint(bonus_min, bonus_max)
 
-        # Add presence bonus if applicable
-        presence_status = str(message.author.status).lower()  # 'online', 'idle', 'dnd', 'offline'
-        if presence_status in conf.presencebonus.msg:
-            bonus_min, bonus_max = conf.presencebonus.msg[presence_status]
-            xp_to_add += random.randint(bonus_min, bonus_max)
-            log.debug(f"Adding {presence_status} presence bonus to {message.author.name} in {message.guild.name}")
+        if self.bot.intents.presences:
+            # Add presence bonus if applicable
+            presence_status = str(message.author.status).lower()  # 'online', 'idle', 'dnd', 'offline'
+            if presence_status in conf.presencebonus.msg:
+                bonus_min, bonus_max = conf.presencebonus.msg[presence_status]
+                xp_to_add += random.randint(bonus_min, bonus_max)
+                log.debug(f"Adding {presence_status} presence bonus to {message.author.name} in {message.guild.name}")
 
-        # Add application bonus if the user is using a specific application
-        if hasattr(message.author, "activity") and message.author.activity:
-            activity_name = getattr(message.author.activity, "name", "").upper()
-            if activity_name and activity_name in conf.appbonus.msg:
-                app_bonus_min, app_bonus_max = conf.appbonus.msg[activity_name]
-                app_bonus = random.randint(app_bonus_min, app_bonus_max)
-                xp_to_add += app_bonus
-                log.debug(f"Adding {app_bonus} application bonus XP to {message.author.name} for using {activity_name}")
+            # Add application bonus if the user is using a specific application
+            if hasattr(message.author, "activity") and message.author.activity:
+                activity_name = getattr(message.author.activity, "name", "").upper()
+                if activity_name and activity_name in conf.appbonus.msg:
+                    app_bonus_min, app_bonus_max = conf.appbonus.msg[activity_name]
+                    app_bonus = random.randint(app_bonus_min, app_bonus_max)
+                    xp_to_add += app_bonus
+                    log.debug(
+                        f"Adding {app_bonus} application bonus XP to {message.author.name} for using {activity_name}"
+                    )
 
         # Add the xp to the role groups
         for role_id in role_ids:

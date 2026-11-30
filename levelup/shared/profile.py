@@ -209,14 +209,16 @@ class ProfileFormatting(MixinMeta):
         current_diff = next_level_xp - last_level_xp
         progress = current_diff - (next_level_xp - current_xp)
 
-        stat = await asyncio.to_thread(
-            formatter.get_user_position,
-            guild=guild,
-            conf=conf,
-            lbtype="xp",
-            target_user=member.id,
-            key="xp",
-        )
+        stat = None
+        if self.bot.intents.members:
+            stat = await asyncio.to_thread(
+                formatter.get_user_position,
+                guild=guild,
+                conf=conf,
+                lbtype="xp",
+                target_user=member.id,
+                key="xp",
+            )
         bar = utils.get_bar(progress, current_diff)
 
         level = conf.emojis.get("level", self.bot)
@@ -259,12 +261,13 @@ class ProfileFormatting(MixinMeta):
                 name=_("{}'s Profile").format(member.display_name if profile.show_displayname else member.name),
                 icon_url=member.display_avatar,
             )
-            embed.set_footer(
-                text=_("Rank {}, with {}% of the total server Exp").format(
-                    humanize_number(stat["position"]), round(stat["percent"], 1)
-                ),
-                icon_url=guild.icon,
-            )
+            if stat is not None:
+                embed.set_footer(
+                    text=_("Rank {}, with {}% of the total server Exp").format(
+                        humanize_number(stat["position"]), round(stat["percent"], 1)
+                    ),
+                    icon_url=guild.icon,
+                )
             embed.add_field(name=_("Progress"), value=box(bar, lang="python"), inline=False)
             return embed
 
@@ -283,7 +286,7 @@ class ProfileFormatting(MixinMeta):
             "previous_xp": last_level_xp,
             "current_xp": current_xp,
             "next_xp": next_level_xp,
-            "position": stat["position"],
+            "position": stat["position"] if stat is not None else None,
             "blur": profile.blur,
             "render_gif": self.db.render_gifs,
         }

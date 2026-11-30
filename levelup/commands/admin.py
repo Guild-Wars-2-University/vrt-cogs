@@ -56,8 +56,11 @@ class Admin(MixinMeta):
             text = "# Bypass Members:\n"
             for member_id in conf.cmd_bypass_member.copy():
                 member = ctx.guild.get_member(member_id)
-                if member is None:  # member left, remove from conf
-                    conf.cmd_bypass_member.remove(member_id)
+                if member is None:
+                    if self.bot.intents.members:  # member left, remove from conf
+                        conf.cmd_bypass_member.remove(member_id)
+                        continue
+                    text += f"- <@{member_id}>\n"
                     continue
                 text += f"- {member.mention}\n"
             pages = list(pagify(text))
@@ -400,7 +403,10 @@ class Admin(MixinMeta):
             )
             add_field(embed, _("Notification Ignored Channels"), joined)
         if conf.ignoredusers:
-            joined = ", ".join([f"<@{user_id}>" for user_id in conf.ignoredusers if ctx.guild.get_member(user_id)])
+            if self.bot.intents.members:
+                joined = ", ".join([f"<@{user_id}>" for user_id in conf.ignoredusers if ctx.guild.get_member(user_id)])
+            else:
+                joined = ", ".join([f"<@{user_id}>" for user_id in conf.ignoredusers])
             add_field(embed, _("Ignored Users"), joined)
         if dm_role := conf.role_awarded_dm:
             embed.add_field(name=_("LevelUp DM Role Message"), value=dm_role, inline=False)

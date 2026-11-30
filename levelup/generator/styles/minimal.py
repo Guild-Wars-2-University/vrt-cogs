@@ -50,7 +50,7 @@ def generate_minimal_profile(
     previous_xp: int = 100,
     current_xp: int = 125,
     next_xp: int = 200,
-    position: int = 3,
+    position: t.Optional[int] = 3,
     role_icon: t.Optional[t.Union[bytes, str]] = None,
     blur: bool = False,  # Ignored in minimal - we always use overlay
     base_color: t.Tuple[int, int, int] = (255, 255, 255),
@@ -230,11 +230,12 @@ def generate_minimal_profile(
 
         # Define stats to show
         stat_items = [
-            (_("RANK"), f"#{humanize_number(position)}"),
             (_("LEVEL"), humanize_number(level)),
             (_("MESSAGES"), humanize_number(messages)),
             (_("VOICE"), imgtools.abbreviate_time(voicetime)),
         ]
+        if position is not None:
+            stat_items.insert(0, (_("RANK"), f"#{humanize_number(position)}"))
 
         # Calculate spacing
         stat_spacing = content_width // len(stat_items)

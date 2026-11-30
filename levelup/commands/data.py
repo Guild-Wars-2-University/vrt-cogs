@@ -38,25 +38,28 @@ class DataAdmin(MixinMeta):
         """
         conf = self.db.get_conf(ctx.guild)
         txt = ""
-        pruned = 0
-        for user_id in list(conf.users.keys()):
-            member = ctx.guild.get_member(user_id)
-            if not member:
-                del conf.users[user_id]
-                pruned += 1
-                continue
-            if member.bot and self.db.ignore_bots:
-                del conf.users[user_id]
-                pruned += 1
-        if pruned:
-            txt += _("Pruned {} users from the database\n").format(pruned)
-        pruned = 0
-        for user_id in list(conf.users_weekly.keys()):
-            if not ctx.guild.get_member(user_id):
-                del conf.users_weekly[user_id]
-                pruned += 1
-        if pruned:
-            txt += _("Pruned {} users from the weekly database\n").format(pruned)
+        if self.bot.intents.members:
+            pruned = 0
+            for user_id in list(conf.users.keys()):
+                member = ctx.guild.get_member(user_id)
+                if not member:
+                    del conf.users[user_id]
+                    pruned += 1
+                    continue
+                if member.bot and self.db.ignore_bots:
+                    del conf.users[user_id]
+                    pruned += 1
+            if pruned:
+                txt += _("Pruned {} users from the database\n").format(pruned)
+            pruned = 0
+            for user_id in list(conf.users_weekly.keys()):
+                if not ctx.guild.get_member(user_id):
+                    del conf.users_weekly[user_id]
+                    pruned += 1
+            if pruned:
+                txt += _("Pruned {} users from the weekly database\n").format(pruned)
+        else:
+            txt += _("Skipped user pruning (Server Members intent is disabled)\n")
         pruned = 0
         for level in list(conf.levelroles.keys()):
             if not ctx.guild.get_role(conf.levelroles[level]):
